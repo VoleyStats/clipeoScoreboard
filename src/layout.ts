@@ -45,11 +45,15 @@ export interface ScoreboardLayout {
   lineHeight: number;
 }
 
-export const LINE_HEIGHT = 1.05;
+/**
+ * Alto de línea del número, en em. No puede ser menor que el natural de Space Grotesk (1,276):
+ * si lo es, iOS no centra el texto, lo sube, y el número pisa el círculo de sets.
+ */
+export const LINE_HEIGHT = 1.28;
 const DIGIT_WIDTH = 0.62; // ancho de un dígito tabular de Space Grotesk, en em
 /**
  * Alto visible de las cifras de Space Grotesk, en em (medido: 0,725). La línea de texto es más
- * alta (1,05 em) pero el espacio extra está vacío y repartido arriba y abajo, así que el número
+ * alta (1,28 em) pero el espacio extra está vacío y repartido arriba y abajo, así que el número
  * se ajusta por el alto de la cifra, con un pequeño margen.
  */
 export const GLYPH_HEIGHT = 0.725;

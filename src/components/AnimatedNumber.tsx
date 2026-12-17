@@ -30,7 +30,7 @@ export function AnimatedNumber({ value, style, lineHeight }: Props) {
     setShown({ value, prev: shown.value, dir: value > shown.value ? 1 : -1, seq: shown.seq + 1 });
   }
 
-  const d = Math.round(lineHeight * 0.45);
+  const d = Math.round(lineHeight * 0.37);
   const { enterUp, enterDown, exitUp, exitDown } = useMemo(() => {
     const ease = Easing.out(Easing.cubic);
     const make = (from: number, to: number, o0: number, o1: number, s0: number, s1: number) =>

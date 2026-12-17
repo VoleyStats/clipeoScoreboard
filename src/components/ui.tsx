@@ -21,7 +21,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
 export function Row({ label, hint, children }: { label: string; hint?: string; children?: ReactNode }) {
   return (
     <View style={s.row}>
-      <View style={{ flex: 1 }}>
+      <View style={s.rowText}>
         <Text style={s.label}>{label}</Text>
         {hint ? <Text style={s.hint}>{hint}</Text> : null}
       </View>
@@ -219,7 +219,9 @@ const s = StyleSheet.create({
   section: { marginBottom: 24 },
   sectionTitle: { color: C.muted, fontSize: 12, fontFamily: F.bold, letterSpacing: 1.5, textTransform: 'uppercase', marginBottom: 8, marginLeft: 4 },
   card: { backgroundColor: C.card, borderRadius: 14, borderWidth: 1, borderColor: C.line, paddingHorizontal: 14, paddingVertical: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 52, gap: 12, paddingVertical: 6 },
+  // En pantallas estrechas (320-360 pt) el control baja a otra línea si la etiqueta se queda sin sitio
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', minHeight: 52, columnGap: 12, rowGap: 6, paddingVertical: 6 },
+  rowText: { flexGrow: 1, flexShrink: 1, flexBasis: 96 },
   label: { color: C.text, fontSize: 16, fontFamily: F.regular },
   hint: { color: C.muted, fontSize: 12, marginTop: 2, fontFamily: F.regular },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -227,5 +229,5 @@ const s = StyleSheet.create({
   btn: { backgroundColor: C.line, borderRadius: 10, paddingHorizontal: 16, paddingVertical: 12, alignItems: 'center' },
   btnSmall: { paddingHorizontal: 0, paddingVertical: 0, width: 36, height: 36, justifyContent: 'center' },
   btnText: { color: C.text, fontSize: 16, fontFamily: F.semibold },
-  input: { backgroundColor: C.bg, color: C.text, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, flex: 1, fontFamily: F.regular },
+  input: { backgroundColor: C.bg, color: C.text, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16, flexGrow: 1, flexShrink: 1, flexBasis: 140, minWidth: 0, fontFamily: F.regular },
 });

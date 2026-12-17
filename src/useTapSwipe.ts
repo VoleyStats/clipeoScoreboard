@@ -20,7 +20,6 @@ export function useGestures(handlers: GestureHandlers) {
   });
 
   // El ref solo se lee dentro de los callbacks de gesto (eventos), nunca durante el render.
-  // eslint-disable-next-line react-hooks/refs
   const [responder] = useState(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
     let longPressed = false;

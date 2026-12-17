@@ -78,23 +78,25 @@ export function ColorPicker({ label, value, onChange }: { label: string; value: 
     <View style={styles.block}>
       <View style={styles.row}>
         <Text style={styles.label}>{label}</Text>
-        <Pressable
-          onPress={() => setOpen((o) => !o)}
-          style={[styles.preview, { backgroundColor: isValidColor(value) ? value : 'transparent' }]}
-          accessibilityLabel={t.customizeColor(label)}
-        />
-        <TextInput
-          value={value}
-          onChangeText={(txt) => {
-            const v = txt.startsWith('#') ? txt : `#${txt}`;
-            if (v.length <= 7) onChange(v.toUpperCase());
-          }}
-          autoCapitalize="characters"
-          style={styles.hex}
-        />
-        <Pressable onPress={() => setOpen((o) => !o)} hitSlop={8} style={styles.toggle} accessibilityLabel={t.colorPicker}>
-          <Ionicons name={open ? 'chevron-up' : 'color-palette-outline'} size={20} color={C.text} />
-        </Pressable>
+        <View style={styles.controls}>
+          <Pressable
+            onPress={() => setOpen((o) => !o)}
+            style={[styles.preview, { backgroundColor: isValidColor(value) ? value : 'transparent' }]}
+            accessibilityLabel={t.customizeColor(label)}
+          />
+          <TextInput
+            value={value}
+            onChangeText={(txt) => {
+              const v = txt.startsWith('#') ? txt : `#${txt}`;
+              if (v.length <= 7) onChange(v.toUpperCase());
+            }}
+            autoCapitalize="characters"
+            style={styles.hex}
+          />
+          <Pressable onPress={() => setOpen((o) => !o)} hitSlop={8} style={styles.toggle} accessibilityLabel={t.colorPicker}>
+            <Ionicons name={open ? 'chevron-up' : 'color-palette-outline'} size={20} color={C.text} />
+          </Pressable>
+        </View>
       </View>
       <View style={styles.swatches}>
         {SWATCHES.map((c) => (
@@ -118,8 +120,10 @@ export function ColorPicker({ label, value, onChange }: { label: string; value: 
 
 const styles = StyleSheet.create({
   block: { paddingBottom: 12 },
-  row: { flexDirection: 'row', alignItems: 'center', minHeight: 52, gap: 10, paddingVertical: 6 },
-  label: { color: C.text, fontSize: 16, fontFamily: F.regular, flex: 1 },
+  // Si la etiqueta y los controles no caben juntos (pantallas de 320-360 pt), los controles bajan a otra línea
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', minHeight: 52, columnGap: 10, rowGap: 6, paddingVertical: 6 },
+  label: { color: C.text, fontSize: 16, fontFamily: F.regular, flexGrow: 1 },
+  controls: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   preview: { width: 32, height: 32, borderRadius: 16, borderWidth: 2, borderColor: C.line },
   hex: {
     backgroundColor: C.bg, color: C.text, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10,

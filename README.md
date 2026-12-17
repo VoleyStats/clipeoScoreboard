@@ -3,6 +3,16 @@
 Marcador de voleibol minimalista y multiplataforma (iOS, Android y Web) hecho con Expo / React Native.
 
 La pantalla principal son solo los números, a pantalla completa. En horizontal los equipos se ven lado a lado; en vertical, uno encima de otro.
+## Compatibilidad
+
+| | Mínimo | Por qué |
+| --- | --- | --- |
+| iOS / iPadOS | 15.1 (iPhone 6s, 7 y SE de 1.ª generación en adelante) | Mínimo de Expo SDK 55 / React Native 0.83 |
+| Android | 7.0 (API 24), 32 y 64 bits | Igual en SDK 55 y posteriores |
+
+**El proyecto se queda en Expo SDK 55 a propósito: no subir a SDK 56 o posterior**, porque exige iOS 16.4. Todo dispositivo con iOS 14 puede actualizarse a iOS 15. `eas.json` fija la imagen `sdk-55` (Xcode 26.2), porque una app hecha con el SDK de iOS 27 necesita el ciclo de vida por escenas, que llega en SDK posteriores. Desde abril de 2027 Apple exigirá el SDK de iOS 27 para subir versiones nuevas ([requisitos](https://developer.apple.com/app-store/submitting/)), aunque seguirá admitiendo iOS 15 como mínimo. Para entonces habrá que elegir: adaptar SDK 55 a Xcode 27 (ciclo de vida por escenas y pequeños parches en dependencias) o subir a SDK 58+ y exigir iOS 16.4.
+
+Comprueba los cambios de interfaz también a 320 × 568 (iPhone SE), en vertical y en horizontal.
 
 ## Gestos
 

@@ -57,6 +57,7 @@ Clipeo Scoreboard es parte de Clipeo (clipeostats.com).
 • Más opciones para crear tus modos: quién puntúa, bonus por racha, efecto en el rival y marcador inicial.
 • El marcador muestra qué equipo saca.
 • Los controles ya no quedan tapados por los botones del sistema.
+• Compatible con más iPhone y iPad: ahora desde iOS 15.1.
 
 ## Google Play (Play Console)
 

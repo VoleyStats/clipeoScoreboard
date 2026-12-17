@@ -57,6 +57,7 @@ Clipeo Scoreboard is part of Clipeo (clipeostats.com).
 • More options to build your own modes: who scores, streak bonus, effect on the opponent and starting score.
 • The scoreboard shows which team is serving.
 • Controls are no longer covered by the system buttons.
+• Works on more iPhone and iPad models: now from iOS 15.1.
 
 ## Google Play (Play Console)
 
