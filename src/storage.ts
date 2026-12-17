@@ -9,7 +9,7 @@ const STATE_KEY = 'clipeo.state.v1';
 export async function load(): Promise<{ config: Config; state: MatchState }> {
   try {
     const [c, s] = await Promise.all([AsyncStorage.getItem(CONFIG_KEY), AsyncStorage.getItem(STATE_KEY)]);
-    const parsed = c ? migrateConfig(JSON.parse(c) as Record<string, unknown>) : {};
+    const parsed = c ? migrateConfig(JSON.parse(c) as Record<string, unknown>, DEFAULT_CONFIG) : {};
     const config: Config = {
       ...DEFAULT_CONFIG,
       ...parsed,

@@ -35,7 +35,6 @@ export function SettingsModal({ visible, config, onChange, onClose }: Props) {
       visible={visible}
       title={t.settings}
       onClose={onClose}
-      footer={<Btn label={t.done} kind="primary" onPress={onClose} />}
     >
       {(['a', 'b'] as TeamId[]).map((id) => (
         <Section key={id} title={t.team(id === 'a' ? 1 : 2)}>

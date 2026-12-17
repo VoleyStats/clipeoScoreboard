@@ -14,8 +14,29 @@ export const defaultRules = (lang: Lang): ScoringRule[] => {
       id: 'serve-two', name: s.ruleServeTwo, ralliesRequired: 1, pointsAwarded: 1, consecutive: false, once: false,
       serveAfter: 2, serveConsecutive: true,
     },
+    {
+      id: 'serve-only', name: s.ruleServeOnly, ralliesRequired: 1, pointsAwarded: 1, consecutive: false, once: false,
+      scoreOnServe: true,
+    },
+    {
+      id: 'streak-bonus', name: s.ruleStreakBonus, ralliesRequired: 1, pointsAwarded: 1, consecutive: false, once: false,
+      streakEvery: 3, streakBonus: 1,
+    },
+    {
+      id: 'from-20', name: s.ruleFrom20, ralliesRequired: 1, pointsAwarded: 1, consecutive: false, once: false,
+      startPoints: { a: 20, b: 20 },
+    },
   ];
 };
+
+/**
+ * Modos incluidos que se añadieron en cada versión de `modesVersion`. Las reglas se guardan en el
+ * dispositivo, así que sin esto quien actualiza la app no vería los modos nuevos (ver migrateConfig).
+ */
+const MODES_ADDED: Record<number, string[]> = {
+  1: ['serve-two', 'serve-only', 'streak-bonus', 'from-20'],
+};
+export const MODES_VERSION = 1;
 
 export const defaultConfig = (lang: Lang): Config => ({
   teams: {
@@ -23,6 +44,7 @@ export const defaultConfig = (lang: Lang): Config => ({
     b: { name: STRINGS[lang].teamB, bg: '#E63946', fg: '#FFFFFF' },
   },
   rules: defaultRules(lang),
+  modesVersion: MODES_VERSION,
   gestures: { tap: 'point', longPress: 'rule:double', swipeDown: 'minus', swipeUp: 'none' },
   showNames: true,
   showServe: true,
@@ -41,14 +63,22 @@ export const defaultConfig = (lang: Lang): Config => ({
 export const DEFAULT_CONFIG: Config = defaultConfig('es');
 export const DEFAULT_RULES = DEFAULT_CONFIG.rules;
 
+/** Puntos con los que empieza cada set en un modo. */
+export const startOf = (rule: ScoringRule): Record<TeamId, number> => ({
+  a: rule.startPoints?.a ?? 0, b: rule.startPoints?.b ?? 0,
+});
+
+const samePoints = (x: Record<TeamId, number>, y: Record<TeamId, number>) => x.a === y.a && x.b === y.b;
+
 export const initialState = (config: Config): MatchState => ({
-  points: { a: 0, b: 0 },
+  points: startOf(config.rules[0]),
   sets: { a: 0, b: 0 },
   progress: { a: 0, b: 0 },
   activeRuleId: config.rules[0].id,
   swapped: false,
   serving: null,
   serveProgress: 0,
+  streak: { a: 0, b: 0 },
 });
 
 export function activeRule(state: MatchState, config: Config): ScoringRule {
@@ -80,13 +110,7 @@ function checkSetWon(state: MatchState, config: Config): MatchState {
   for (const t of ['a', 'b'] as TeamId[]) {
     const lead = state.points[t] - state.points[other(t)];
     if (state.points[t] >= target && (!config.winByTwo || lead >= 2)) {
-      return {
-        ...state,
-        sets: { ...state.sets, [t]: state.sets[t] + 1 },
-        points: { a: 0, b: 0 },
-        progress: { a: 0, b: 0 },
-        serveProgress: 0,
-      };
+      return resetPoints({ ...state, sets: { ...state.sets, [t]: state.sets[t] + 1 } }, config);
     }
   }
   return state;
@@ -105,31 +129,60 @@ export function serveAfterRally(state: MatchState, rule: ScoringRule, team: Team
   return n >= Math.max(1, rule.serveAfter ?? 1) ? { serving: team, serveProgress: 0 } : { serving: state.serving, serveProgress: n };
 }
 
-/** Un equipo gana una jugada (tap). Se aplica la regla activa. */
-export function winRally(state: MatchState, config: Config, team: TeamId): MatchState {
-  const rule = activeRule(state, config);
-  const serve = serveAfterRally(state, rule, team);
+/**
+ * Un equipo gana una jugada. Devuelve el estado siguiente y los puntos que ha sumado.
+ * Con `special` la jugada vale los puntos (y el efecto en el rival) de ese modo, sin cambiar el
+ * activo: rompe la racha del rival, pero no suma progreso ni racha propios.
+ */
+export function playRally(
+  state: MatchState, config: Config, team: TeamId, special?: ScoringRule,
+): { state: MatchState; gained: number } {
+  const active = activeRule(state, config);
+  const rival = other(team);
   const progress = { ...state.progress };
-  if (rule.consecutive) progress[other(team)] = 0;
-  progress[team] += 1;
+  if (active.consecutive) progress[rival] = 0;
+  const streak = { ...state.streak, [rival]: 0 };
+  const base: MatchState = { ...state, ...serveAfterRally(state, active, team), progress, streak };
 
-  if (progress[team] < Math.max(1, rule.ralliesRequired)) {
-    return { ...state, ...serve, progress };
+  // Solo puntúa quien saca: si gana quien recibe, la jugada solo cuenta para el saque.
+  // Si aún no se sabe quién saca, la primera jugada puntúa.
+  if ((active.scoreOnServe || special?.scoreOnServe) && state.serving === rival) return { state: base, gained: 0 };
+
+  const rule = special ?? active;
+  let scored = true;
+  let gained = 0;
+  if (!special) {
+    progress[team] += 1;
+    scored = progress[team] >= Math.max(1, rule.ralliesRequired);
+    if (scored) progress[team] = 0;
+    const every = rule.streakEvery ?? 0;
+    if (every >= 2) {
+      streak[team] += 1;
+      if (streak[team] >= every) {
+        streak[team] = 0;
+        gained += rule.streakBonus ?? 0;
+      }
+    }
   }
+  if (scored) gained += rule.pointsAwarded;
+  if (!scored && gained === 0) return { state: base, gained };
 
-  progress[team] = 0;
-  let next: MatchState = {
-    ...state,
-    ...serve,
-    progress,
-    points: { ...state.points, [team]: state.points[team] + rule.pointsAwarded },
-  };
+  const points = { ...state.points, [team]: state.points[team] + gained };
+  if (scored && rule.rivalEffect === 'minus') points[rival] -= rule.rivalMinus ?? 1;
+  // Volver a 0 nunca beneficia a un rival en negativo
+  if (scored && rule.rivalEffect === 'reset') points[rival] = Math.min(0, points[rival]);
+
+  let next: MatchState = { ...base, points };
   const defaultId = config.rules[0].id;
-  if (rule.once && rule.id !== defaultId) {
-    next = { ...next, activeRuleId: defaultId, progress: { a: 0, b: 0 } };
+  if (!special && scored && rule.once && rule.id !== defaultId) {
+    next = { ...next, activeRuleId: defaultId, progress: { a: 0, b: 0 }, streak: { a: 0, b: 0 } };
   }
-  return checkSetWon(next, config);
+  return { state: checkSetWon(next, config), gained };
 }
+
+/** Un equipo gana una jugada (tap). Se aplica la regla activa. */
+export const winRally = (state: MatchState, config: Config, team: TeamId): MatchState =>
+  playRally(state, config, team).state;
 
 export const GESTURES: Gesture[] = ['tap', 'longPress', 'swipeDown', 'swipeUp'];
 
@@ -151,19 +204,15 @@ export function resolveAction(config: Config, action: GestureAction): ResolvedAc
   return { kind: action as 'point' | 'minus' | 'undo' | 'none' };
 }
 
-/**
- * Jugada especial: el equipo gana UNA jugada que vale los puntos del modo indicado,
- * sin cambiar el modo activo. Cuenta como jugada perdida para el rival (racha "seguidas"),
- * pero no suma progreso al modo activo porque se ha puntuado con otra regla.
- */
-export function winSpecialRally(state: MatchState, config: Config, team: TeamId, rule: ScoringRule): MatchState {
-  const active = activeRule(state, config);
-  const progress = { ...state.progress };
-  if (active.consecutive) progress[other(team)] = 0;
-  return checkSetWon(
-    { ...state, ...serveAfterRally(state, active, team), progress, points: { ...state.points, [team]: state.points[team] + rule.pointsAwarded } },
-    config,
-  );
+/** Jugada especial: el equipo gana UNA jugada que vale lo que diga el modo indicado (ver playRally). */
+export const winSpecialRally = (state: MatchState, config: Config, team: TeamId, rule: ScoringRule): MatchState =>
+  playRally(state, config, team, rule).state;
+
+/** Puntos que sumaría un gesto ahora mismo (para la respuesta visual). */
+export function gainOf(state: MatchState, config: Config, team: TeamId, action: ResolvedAction): number {
+  if (action.kind === 'point') return playRally(state, config, team).gained;
+  if (action.kind === 'rule') return playRally(state, config, team, action.rule).gained;
+  return 0;
 }
 
 /** Aplica la acción de un gesto. "Deshacer" lo gestiona quien guarda el historial. */
@@ -176,19 +225,31 @@ export function applyGesture(state: MatchState, config: Config, team: TeamId, ac
   }
 }
 
-/** Adapta configuraciones guardadas por versiones anteriores. */
-export function migrateConfig(saved: Record<string, unknown>): Partial<Config> {
+/**
+ * Adapta configuraciones guardadas por versiones anteriores. Los modos incluidos que sean nuevos
+ * se añaden al final, una sola vez: si luego se borran, no vuelven a aparecer.
+ */
+export function migrateConfig(saved: Record<string, unknown>, defaults: Config = DEFAULT_CONFIG): Partial<Config> {
   const { longPressRuleId, ...rest } = saved as Partial<Config> & { longPressRuleId?: string | null };
   const out: Partial<Config> = { ...rest };
   if (!out.gestures && longPressRuleId !== undefined) {
     out.gestures = { ...DEFAULT_CONFIG.gestures, longPress: longPressRuleId ? `rule:${longPressRuleId}` : 'none' };
   }
   if (out.gestures) out.gestures = { ...DEFAULT_CONFIG.gestures, ...out.gestures };
+  const from = out.modesVersion ?? 0;
+  if (out.rules?.length) {
+    const own = new Set(out.rules.map((x) => x.id));
+    const added = Object.entries(MODES_ADDED).filter(([v]) => Number(v) > from).flatMap(([, ids]) => ids);
+    out.rules = [...out.rules, ...defaults.rules.filter((x) => added.includes(x.id) && !own.has(x.id))];
+  }
+  out.modesVersion = Math.max(from, MODES_VERSION);
   return out;
 }
 
 /** Restar: deshace progreso pendiente o resta un punto. Los puntos pueden ser negativos. */
-export function removePoint(state: MatchState, team: TeamId): MatchState {
+export function removePoint(prev: MatchState, team: TeamId): MatchState {
+  // La jugada que se corrige tampoco cuenta para la racha
+  const state = { ...prev, streak: { ...prev.streak, [team]: Math.max(0, prev.streak[team] - 1) } };
   if (state.progress[team] > 0) {
     return { ...state, progress: { ...state.progress, [team]: state.progress[team] - 1 } };
   }
@@ -197,21 +258,30 @@ export function removePoint(state: MatchState, team: TeamId): MatchState {
 
 export function addSet(state: MatchState, config: Config, team: TeamId): MatchState {
   const next = { ...state, sets: { ...state.sets, [team]: state.sets[team] + 1 } };
-  if (!config.resetPointsOnSet) return next;
-  return { ...next, points: { a: 0, b: 0 }, progress: { a: 0, b: 0 } };
+  return config.resetPointsOnSet ? resetPoints(next, config) : next;
 }
 
 export function removeSet(state: MatchState, team: TeamId): MatchState {
   return { ...state, sets: { ...state.sets, [team]: Math.max(0, state.sets[team] - 1) } };
 }
 
-export function selectRule(state: MatchState, ruleId: string): MatchState {
+/**
+ * Cambia de modo. Si el nuevo tiene marcador inicial, el set empieza desde ahí (se puede deshacer);
+ * si no, se conservan los puntos, salvo que el set aún no haya empezado.
+ */
+export function selectRule(state: MatchState, config: Config, ruleId: string): MatchState {
   if (ruleId === state.activeRuleId) return state;
-  return { ...state, activeRuleId: ruleId, progress: { a: 0, b: 0 }, serveProgress: 0 };
+  const untouched = samePoints(state.points, startOf(activeRule(state, config)));
+  const next = { ...state, activeRuleId: ruleId, progress: { a: 0, b: 0 }, serveProgress: 0, streak: { a: 0, b: 0 } };
+  const start = startOf(activeRule(next, config));
+  return untouched || start.a !== 0 || start.b !== 0 ? { ...next, points: start } : next;
 }
 
-export function resetPoints(state: MatchState): MatchState {
-  return { ...state, points: { a: 0, b: 0 }, progress: { a: 0, b: 0 }, serveProgress: 0 };
+/** Puntos al marcador inicial del modo activo (0-0 si no tiene) y progreso a cero. */
+export function resetPoints(state: MatchState, config: Config): MatchState {
+  return {
+    ...state, points: startOf(activeRule(state, config)), progress: { a: 0, b: 0 }, serveProgress: 0, streak: { a: 0, b: 0 },
+  };
 }
 
 /** Elegir a mano qué equipo saca (tocando su nombre). */
@@ -220,22 +290,34 @@ export function setServing(state: MatchState, team: TeamId): MatchState {
   return { ...state, serving: team, serveProgress: 0 };
 }
 
-/** Cierra el set: suma 1 set al equipo con más puntos (si no hay empate) y reinicia los puntos. */
-export function closeSet(state: MatchState): MatchState {
+/**
+ * Cierra el set: suma 1 set al equipo con más puntos y reinicia los puntos.
+ * Con empate, o si el set no ha empezado (marcador inicial con ventaja), no suma ninguno.
+ */
+export function closeSet(state: MatchState, config: Config): MatchState {
   const { a, b } = state.points;
-  const leader: TeamId | null = a > b ? 'a' : b > a ? 'b' : null;
+  const untouched = samePoints(state.points, startOf(activeRule(state, config)));
+  const leader: TeamId | null = untouched ? null : a > b ? 'a' : b > a ? 'b' : null;
   const sets = leader ? { ...state.sets, [leader]: state.sets[leader] + 1 } : state.sets;
-  return { ...resetPoints(state), sets };
+  return { ...resetPoints(state, config), sets };
 }
 
 export function resetMatch(state: MatchState, config: Config): MatchState {
   return { ...initialState(config), swapped: state.swapped };
 }
 
-/** Asegura que el estado sigue siendo válido tras cambiar la configuración. */
-export function reconcile(state: MatchState, config: Config): MatchState {
-  if (config.rules.some((r) => r.id === state.activeRuleId)) return state;
-  return { ...state, activeRuleId: config.rules[0].id, progress: { a: 0, b: 0 } };
+/**
+ * Asegura que el estado sigue siendo válido tras cambiar la configuración. Con `prev` (la anterior),
+ * si el set no ha empezado y cambia el marcador inicial del modo activo, se aplica el nuevo.
+ */
+export function reconcile(state: MatchState, config: Config, prev?: Config): MatchState {
+  const next = config.rules.some((r) => r.id === state.activeRuleId)
+    ? state
+    : { ...state, activeRuleId: config.rules[0].id, progress: { a: 0, b: 0 }, serveProgress: 0, streak: { a: 0, b: 0 } };
+  if (!prev) return next;
+  const before = startOf(activeRule(state, prev));
+  const start = startOf(activeRule(next, config));
+  return samePoints(state.points, before) && !samePoints(before, start) ? { ...next, points: start } : next;
 }
 
 export const newRuleId = () => `rule-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;

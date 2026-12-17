@@ -30,6 +30,7 @@ Crea las variantes que usas en tus entrenamientos:
 • Punto doble: una jugada que vale 2.
 • 3 seguidas = 1: hay que ganar varias jugadas para sumar un punto.
 • Cualquier combinación de jugadas necesarias y puntos que suma, seguidas o acumuladas.
+• Solo puntúa quien saca, saque que se recupera tras varias jugadas, bonus por racha, rival que pierde puntos o vuelve a 0, y sets que empiezan en 20-20 o con ventaja.
 Cambia de modo con un toque y mira el progreso de cada equipo bajo el marcador.
 
 GESTOS A TU MEDIDA
@@ -52,7 +53,10 @@ Clipeo Scoreboard es parte de Clipeo (clipeostats.com).
 
 **Novedades de la versión**
 
-Primera versión de Clipeo Scoreboard.
+• Modos nuevos: Saque tras 2, Solo puntúa el saque, Racha con bonus y Desde 20-20.
+• Más opciones para crear tus modos: quién puntúa, bonus por racha, efecto en el rival y marcador inicial.
+• El marcador muestra qué equipo saca.
+• Los controles ya no quedan tapados por los botones del sistema.
 
 ## Google Play (Play Console)
 
@@ -67,4 +71,7 @@ La misma descripción que en App Store (arriba).
 
 **Novedades de la versión**
 
-Primera versión de Clipeo Scoreboard.
+• Modos nuevos: Saque tras 2, Solo puntúa el saque, Racha con bonus y Desde 20-20.
+• Más opciones para crear tus modos: quién puntúa, bonus por racha, efecto en el rival y marcador inicial.
+• El marcador muestra qué equipo saca.
+• Los controles ya no quedan tapados por los botones del sistema.

@@ -17,10 +17,12 @@ interface Props {
   onUndo: () => void;
   canUndo: boolean;
   onSettings: () => void;
+  /** Distancia desde abajo: justo encima de los controles, que ya respetan la zona segura */
+  bottom: number;
 }
 
 /** Fila horizontal de iconos que se despliega sobre el botón ••• */
-export function MainMenu({ visible, onClose: closeMenu, onCloseSet, onNewMatch, onSwap, onUndo, canUndo, onSettings }: Props) {
+export function MainMenu({ visible, onClose: closeMenu, onCloseSet, onNewMatch, onSwap, onUndo, canUndo, onSettings, bottom }: Props) {
   const [confirmMatch, setConfirmMatch] = useState(false);
   const onClose = () => { setConfirmMatch(false); closeMenu(); };
 
@@ -43,7 +45,7 @@ export function MainMenu({ visible, onClose: closeMenu, onCloseSet, onNewMatch, 
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
       <Animated.View entering={backdropIn} style={styles.fill}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
+      <Pressable style={[styles.backdrop, { paddingBottom: bottom }]} onPress={onClose}>
         {confirmMatch && <Animated.Text entering={popIn} style={styles.confirm}>{t.confirmNewMatchHint}</Animated.Text>}
         <Animated.View entering={popIn} style={styles.bar} onStartShouldSetResponder={() => true}>
           {item(0, 'arrow-undo', t.undo, () => { onUndo(); onClose(); }, 'default', !canUndo)}
@@ -66,7 +68,7 @@ export function MainMenu({ visible, onClose: closeMenu, onCloseSet, onNewMatch, 
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  backdrop: { flex: 1, backgroundColor: 'rgba(7,10,18,0.45)', alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 56 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(7,10,18,0.45)', alignItems: 'center', justifyContent: 'flex-end' },
   bar: {
     flexDirection: 'row', gap: 4, padding: 6, borderRadius: 999,
     backgroundColor: C.card, borderWidth: 1, borderColor: C.line,

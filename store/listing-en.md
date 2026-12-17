@@ -30,6 +30,7 @@ Create the variations you use in practice:
 • Double point: one rally worth 2.
 • 3 in a row = 1: win several rallies to score a single point.
 • Any combination of rallies needed and points awarded, in a row or cumulative.
+• Only the server scores, serve won back after several rallies, streak bonus, opponent losing points or going back to 0, and sets that start at 20-20 or with a head start.
 Switch modes with one tap and see each team's progress under the score.
 
 YOUR GESTURES
@@ -52,7 +53,10 @@ Clipeo Scoreboard is part of Clipeo (clipeostats.com).
 
 **What's new**
 
-First release of Clipeo Scoreboard.
+• New modes: Serve after 2, Serve to score, Streak bonus and From 20-20.
+• More options to build your own modes: who scores, streak bonus, effect on the opponent and starting score.
+• The scoreboard shows which team is serving.
+• Controls are no longer covered by the system buttons.
 
 ## Google Play (Play Console)
 
@@ -67,4 +71,7 @@ Same description as the App Store (above).
 
 **What's new**
 
-First release of Clipeo Scoreboard.
+• New modes: Serve after 2, Serve to score, Streak bonus and From 20-20.
+• More options to build your own modes: who scores, streak bonus, effect on the opponent and starting score.
+• The scoreboard shows which team is serving.
+• Controls are no longer covered by the system buttons.

@@ -31,7 +31,21 @@ export interface ScoringRule {
   serveAfter?: number;
   /** Las jugadas para recuperar el saque tienen que ser seguidas */
   serveConsecutive?: boolean;
+  /** Solo puntúa el equipo que saca: si gana quien recibe, solo cuenta para el saque */
+  scoreOnServe?: boolean;
+  /** Bonus por racha: cada `streakEvery` jugadas seguidas (2 o más) suma `streakBonus` puntos extra */
+  streakEvery?: number;
+  streakBonus?: number;
+  /** Qué le pasa al rival cuando un equipo suma */
+  rivalEffect?: RivalEffect;
+  /** Puntos que pierde el rival (con rivalEffect = 'minus') */
+  rivalMinus?: number;
+  /** Puntos con los que empieza cada set (sin definir = 0-0) */
+  startPoints?: Record<TeamId, number>;
 }
+
+/** none: nada · minus: resta puntos · reset: vuelve a 0 */
+export type RivalEffect = 'none' | 'minus' | 'reset';
 
 /** Gestos sobre el marcador de un equipo (el círculo de sets tiene los suyos fijos). */
 export type Gesture = 'tap' | 'longPress' | 'swipeDown' | 'swipeUp';
@@ -50,6 +64,8 @@ export interface Config {
   teams: Record<TeamId, Team>;
   /** La primera regla es la regla por defecto */
   rules: ScoringRule[];
+  /** Versión de los modos incluidos: al actualizar la app se añaden los nuevos una sola vez */
+  modesVersion: number;
   /** Qué hace cada gesto sobre el marcador de un equipo */
   gestures: Record<Gesture, GestureAction>;
   showNames: boolean;
@@ -82,4 +98,6 @@ export interface MatchState {
   serving: TeamId | null;
   /** Jugadas ganadas por el equipo que recibe para recuperar el saque */
   serveProgress: number;
+  /** Jugadas seguidas de cada equipo hacia el bonus por racha */
+  streak: Record<TeamId, number>;
 }

@@ -52,7 +52,21 @@ Ejemplos incluidos (todos editables):
 | 3 seguidas = 1 | 3 | 1 | sí | no |
 | Saque tras 2 | 1 | 1 | — | no (y el saque cambia tras 2 jugadas seguidas) |
 
-Cuando N > 1, bajo el número aparecen puntos que muestran el progreso de cada equipo.
+Además, cada modo puede combinar estas opciones (también al crear uno nuevo):
+
+| Opción | Qué hace | Modo incluido |
+|---|---|---|
+| Jugadas para recuperar el saque | Quien recibe tiene que ganar varias para pasar a sacar | Saque tras 2 |
+| Solo puntúa quien saca | Si gana quien recibe, recupera el saque pero no suma | Solo puntúa el saque |
+| Bonus por racha | Puntos extra cada X jugadas seguidas | Racha con bonus (+1 cada 3) |
+| Efecto en el rival | Al sumar, el rival pierde puntos o vuelve a 0 | – |
+| Marcador inicial | Cada set empieza con esos puntos; elegir el modo también los pone (se puede deshacer) | Desde 20-20 |
+
+En «Solo puntúa quien saca», la primera jugada puntúa si nadie ha elegido el saque, y quién saca se marca siempre aunque el ajuste esté desactivado.
+
+Bajo el número aparecen puntos con el progreso de cada equipo: jugadas para sumar (N > 1), racha hacia el bonus o jugadas para recuperar el saque, en ese orden de prioridad.
+
+Los modos se guardan en el dispositivo. Para que quien actualiza reciba un modo incluido nuevo hay que añadirlo a `defaultRules`, subir `MODES_VERSION` y apuntarlo en `MODES_ADDED` (`src/logic.ts`): se añade una sola vez.
 
 ## Ajustes
 

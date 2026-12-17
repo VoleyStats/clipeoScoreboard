@@ -33,7 +33,8 @@ interface Props {
   winner: boolean;
   /** Acción configurada para cada gesto (decide también la respuesta visual) */
   actions: Record<Gesture, ResolvedAction>;
-  onGesture: (g: Gesture) => void;
+  /** Aplica el gesto y devuelve los puntos que ha sumado el equipo */
+  onGesture: (g: Gesture) => number;
   onSet: () => void;
   onUnset: () => void;
   /** Cambio de lado: 0 = posición normal, 1 = intercambiado (animado) */
@@ -71,11 +72,11 @@ export function TeamPanel(p: Props) {
     const a = p.actions[g];
     if (a.kind === 'none') continue; // sin manejador: el gesto no hace nada (ni espera)
     handlers[g] = () => {
-      if (a.kind === 'point') pulse(0.16);
-      else if (a.kind === 'rule') { pulse(0.3); burst(`+${a.rule.pointsAwarded}`); }
+      const gained = p.onGesture(g);
+      if (a.kind === 'point') { pulse(gained > 1 ? 0.3 : 0.16); if (gained > 1) burst(`+${gained}`); }
+      else if (a.kind === 'rule') { pulse(0.3); if (gained > 0) burst(`+${gained}`); }
       else if (a.kind === 'minus') pulse(0.08);
       else if (a.kind === 'undo') { pulse(0.08); burst('↶'); }
-      p.onGesture(g);
     };
   }
   const pointGestures = useGestures(handlers);

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { GLYPH_HEIGHT, digitsOf, scoreboardLayout } from '../src/layout';
+import { GLYPH_HEIGHT, digitsOf, popupPadding, scoreboardLayout } from '../src/layout';
 
 // Móviles y tablets en ambas orientaciones, con y sin zonas seguras (muesca / barra de inicio)
 const SCREENS = [
@@ -50,6 +50,19 @@ test('los controles crecen en tablet y respetan la barra de inicio', () => {
   const tablet = scoreboardLayout({ width: 1032, height: 1376, showHeader: true, digits: 2 });
   assert.ok(tablet.controls.height > phone.controls.height);
   assert.ok(phone.controls.bottom >= 34);
+});
+
+test('Android con botones del sistema: controles y ventanas quedan fuera de la barra', () => {
+  // Barra de 3 botones: 48 dp abajo en vertical, a un lado en horizontal
+  const portrait = { top: 24, bottom: 48, left: 0, right: 0 };
+  const L = scoreboardLayout({ width: 412, height: 915, showHeader: true, digits: 2, insets: portrait });
+  assert.ok(L.controls.bottom >= 48 + 10);
+  assert.deepEqual(popupPadding(portrait, 20), { paddingTop: 32, paddingBottom: 56, paddingLeft: 20, paddingRight: 20 });
+  const side = { top: 24, bottom: 0, left: 0, right: 48 };
+  const H = scoreboardLayout({ width: 915, height: 412, showHeader: true, digits: 3, insets: side });
+  assert.ok(H.panels[1].header.right >= 48);
+  assert.ok(H.panels[1].area.width <= 915 / 2 - 48);
+  assert.equal(popupPadding(side, 20).paddingRight, 56);
 });
 
 test('sin cabecera, el número aprovecha más alto', () => {

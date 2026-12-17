@@ -135,5 +135,16 @@ export function scoreboardLayout(opts: {
   return { landscape, scale, controls, panels, fontSize, lineHeight: fontSize * LINE_HEIGHT };
 }
 
+/**
+ * Márgenes de una ventana emergente: al menos `min`, y siempre fuera de las zonas seguras
+ * (en Android, los botones del sistema quedan abajo en vertical y a un lado en horizontal).
+ */
+export const popupPadding = (insets: Insets, min: number) => ({
+  paddingTop: Math.max(min, insets.top + 8),
+  paddingBottom: Math.max(min, insets.bottom + 8),
+  paddingLeft: Math.max(min, insets.left + 8),
+  paddingRight: Math.max(min, insets.right + 8),
+});
+
 /** Dígitos que ocupa un marcador en pantalla (el signo menos cuenta como uno). */
 export const digitsOf = (n: number) => String(Math.abs(n)).length + (n < 0 ? 1 : 0);

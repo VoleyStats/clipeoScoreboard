@@ -1,6 +1,7 @@
 import { type ComponentRef, type ReactNode, useRef, useState } from 'react';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Animated, { FadeIn } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { t } from '../i18n';
 import { C, F } from '../theme';
 import { Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View, useWindowDimensions } from 'react-native';
@@ -61,6 +62,7 @@ export function Select<T extends string>({ label, hint, value, options, onChange
   const anchorRef = useRef<ComponentRef<typeof View>>(null);
   const [anchor, setAnchor] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const { width: winW, height: winH } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const current = options.find((o) => o.value === value) ?? options[0];
 
   const openMenu = () =>
@@ -72,14 +74,14 @@ export function Select<T extends string>({ label, hint, value, options, onChange
   if (anchor) {
     const width = Math.min(Math.max(anchor.w, 220), winW - 24);
     const listH = options.length * OPTION_H + 10;
-    const below = winH - (anchor.y + anchor.h) - 16;
-    const above = anchor.y - 16;
+    const below = winH - insets.bottom - (anchor.y + anchor.h) - 16;
+    const above = anchor.y - insets.top - 16;
     const openUp = listH > below && above > below;
     const maxHeight = Math.min(listH, openUp ? above : below);
     menu = {
       width,
       maxHeight,
-      left: Math.max(12, Math.min(anchor.x + anchor.w - width, winW - width - 12)),
+      left: Math.max(insets.left + 12, Math.min(anchor.x + anchor.w - width, winW - insets.right - width - 12)),
       top: openUp ? anchor.y - maxHeight - 6 : anchor.y + anchor.h + 6,
     };
   }

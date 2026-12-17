@@ -16,7 +16,7 @@ import { TeamPanel } from './src/components/TeamPanel';
 import { isValidColor } from './src/components/ui';
 import { DEFAULTS as DEFAULT_CONFIG, t } from './src/i18n';
 import {
-  GESTURES, activeRule, addSet, applyGesture, closeSet, initialState, matchWinner, reconcile, removeSet, resolveAction, setServing,
+  GESTURES, activeRule, addSet, applyGesture, closeSet, gainOf, initialState, matchWinner, reconcile, removeSet, resolveAction, setServing,
   resetMatch, selectRule,
 } from './src/logic';
 import { load, saveConfig, saveState } from './src/storage';
@@ -139,7 +139,7 @@ function Scoreboard() {
 
   const updateConfig = (c: Config) => {
     setConfig(c);
-    setState((s) => reconcile(s, c));
+    setState((s) => reconcile(s, c, config));
   };
 
   // Si las fuentes fallan se usa la del sistema
@@ -155,9 +155,13 @@ function Scoreboard() {
   const slotOf = (id: TeamId) => ((id === 'a') !== state.swapped ? 0 : 1);
   const rule = activeRule(state, config);
   const serveAfter = rule.serveAfter ?? 1;
-  // Puntos bajo el número: progreso del modo, o jugadas del equipo que recibe para recuperar el saque
+  const streakEvery = rule.streakEvery ?? 0;
+  // Si solo puntúa quien saca, hay que ver quién es aunque el ajuste esté desactivado
+  const showServe = config.showServe || !!rule.scoreOnServe;
+  // Puntos bajo el número: progreso del modo, racha hacia el bonus, o jugadas del equipo que recibe para recuperar el saque
   const dotsFor = (id: TeamId) =>
     rule.ralliesRequired > 1 ? { count: rule.ralliesRequired, filled: state.progress[id] }
+      : streakEvery >= 2 ? { count: streakEvery, filled: state.streak[id] }
       : serveAfter > 1 && state.serving && state.serving !== id ? { count: serveAfter, filled: state.serveProgress }
         : null;
   const winner = matchWinner(state, config);
@@ -167,9 +171,10 @@ function Scoreboard() {
   >;
   const onGesture = (team: TeamId, g: Gesture) => {
     const a = actions[g];
-    if (a.kind === 'undo') { buzz(true); undo(); return; }
+    if (a.kind === 'undo') { buzz(true); undo(); return 0; }
     buzz(a.kind === 'rule' ? 'heavy' : a.kind === 'minus');
     setState((s) => applyGesture(s, config, team, a));
+    return gainOf(state, config, team, a);
   };
 
   return (
@@ -189,7 +194,7 @@ function Scoreboard() {
             fontSize={L.fontSize}
             lineHeight={L.lineHeight}
             serving={state.serving === id}
-            showServe={config.showServe}
+            showServe={showServe}
             onServe={() => { buzz(); setState((s) => setServing(s, id)); }}
             dots={dotsFor(id)}
             actions={actions}
@@ -246,7 +251,7 @@ function Scoreboard() {
         visible={pickerOpen}
         rules={config.rules}
         activeId={rule.id}
-        onSelect={(rid) => { setState((s) => selectRule(s, rid)); setPickerOpen(false); }}
+        onSelect={(rid) => { setState((s) => selectRule(s, config, rid)); setPickerOpen(false); }}
         onCreate={() => { setPickerOpen(false); setNewRuleOpen(true); }}
         onClose={() => setPickerOpen(false)}
       />
@@ -256,19 +261,20 @@ function Scoreboard() {
         onCreate={(r) => {
           const c = { ...config, rules: [...config.rules, r] };
           setConfig(c);
-          setState((s) => selectRule(reconcile(s, c), r.id));
+          setState((s) => selectRule(reconcile(s, c), c, r.id));
           setNewRuleOpen(false);
         }}
       />
       <MainMenu
         visible={menuOpen}
         onClose={() => setMenuOpen(false)}
-        onCloseSet={() => setState(closeSet)}
+        onCloseSet={() => setState((s) => closeSet(s, config))}
         onNewMatch={() => setState((s) => resetMatch(s, config))}
         onSwap={toggleSwap}
         onUndo={undo}
         canUndo={game.past.length > 0}
         onSettings={() => setSettingsOpen(true)}
+        bottom={L.controls.bottom + L.controls.height + 12}
       />
       <SettingsModal
         visible={settingsOpen}

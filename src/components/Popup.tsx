@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { popupPadding } from '../layout';
 import { backdropIn, popIn } from '../motion';
 import { t } from '../i18n';
 import { C, F } from '../theme';
@@ -18,11 +20,12 @@ interface Props {
 /** Ventana emergente centrada sobre el marcador. */
 export function Popup({ visible, title, onClose, children, footer, maxWidth = 520 }: Props) {
   const { height } = useWindowDimensions();
+  const pad = popupPadding(useSafeAreaInsets(), 20);
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose} supportedOrientations={['portrait', 'landscape']}>
-      <Animated.View entering={backdropIn} style={styles.backdrop}>
+      <Animated.View entering={backdropIn} style={[styles.backdrop, pad]}>
         <Pressable style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={t.close} />
-        <Animated.View entering={popIn} style={[styles.card, { maxWidth, maxHeight: height - 40 }]}>
+        <Animated.View entering={popIn} style={[styles.card, { maxWidth, maxHeight: height - pad.paddingTop - pad.paddingBottom }]}>
           <View style={styles.header}>
             <Text style={styles.title}>{title}</Text>
             <Pressable onPress={onClose} hitSlop={12} style={styles.close} accessibilityLabel={t.close}>
@@ -40,7 +43,7 @@ export function Popup({ visible, title, onClose, children, footer, maxWidth = 52
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(7,10,18,0.7)', alignItems: 'center', justifyContent: 'center', padding: 20 },
+  backdrop: { flex: 1, backgroundColor: 'rgba(7,10,18,0.7)', alignItems: 'center', justifyContent: 'center' },
   card: { backgroundColor: C.bg, borderRadius: 20, width: '100%', overflow: 'hidden', borderWidth: 1, borderColor: C.line },
   header: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
